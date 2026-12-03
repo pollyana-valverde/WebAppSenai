@@ -3,7 +3,7 @@ export * from "./ImageCard";
 export * from "./AuthenticatedPage";
 export * from "./NovaImagemModal";
 export * from "./Logo";
-export * from "./Landscape";
+export * from "./Cabinet";
 export * from "./notification";
 export * from "./icons";
 export * from "./AuthField";
