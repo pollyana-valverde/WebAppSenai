@@ -6,7 +6,6 @@
 | ------------------ | ------------------------------------------------------------------------- |
 | `imagemPecasBack`  | API REST — Spring Boot 4 (Java 25), Spring Security, Spring Data JPA, JJWT |
 | `imagemPecasFront` | Front-end — Next.js 16, React 19, TypeScript, Tailwind CSS, Formik + Yup   |
-| `docs`             | Roteiros das aulas (requisitos, casos de uso, diagramas)                   |
 
 ## Rodando tudo com Docker (RNF05)
 
