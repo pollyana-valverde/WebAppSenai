@@ -8,11 +8,18 @@ import { SessionExpiredError } from "@/resources/api";
 import { Image } from "@/resources/image/image.resource";
 import { useImageService } from "@/resources/image/image.service";
 import { useAuth } from "@/resources/user/authentication.service";
-import { HeartIcon, ImageIcon, PlusIcon, SearchIcon } from "../icons";
+import { HeartIcon, PlusIcon, SearchIcon } from "../icons";
 import { ImageCard } from "../ImageCard";
 import { NovaImagemModal } from "../NovaImagemModal";
 import { useNotification } from "../notification";
 import { RenderIf, Template } from "../Template";
+
+const FORMATOS = [
+  { value: "", label: "Todos" },
+  { value: "PNG", label: "PNG" },
+  { value: "JPEG", label: "JPEG" },
+  { value: "GIF", label: "GIF" },
+];
 
 interface GaleriaProps {
   formularioAberto?: boolean;
@@ -42,7 +49,7 @@ export const Galeria: React.FC<GaleriaProps> = ({ formularioAberto = false }) =>
         const result = await useService.buscar(q, ext);
         setImages(result);
         if (!result.length && avisarSemResultado) {
-          notification.notify("Nenhuma imagem encontrada!", "warning");
+          notification.notify("Nenhuma peça encontrada com esses filtros.", "warning");
         }
       } catch (error) {
         if (error instanceof SessionExpiredError) {
@@ -74,6 +81,12 @@ export const Galeria: React.FC<GaleriaProps> = ({ formularioAberto = false }) =>
     searchImages(query, extension);
   }
 
+  // o formato filtra na hora, mantendo o texto já digitado na busca
+  function trocarFormato(ext: string) {
+    setExtension(ext);
+    searchImages(query, ext);
+  }
+
   function fecharModal() {
     setModalAberto(false);
     if (formularioAberto) {
@@ -89,94 +102,105 @@ export const Galeria: React.FC<GaleriaProps> = ({ formularioAberto = false }) =>
   const visiveis = somenteFavoritos ? images.filter((image) => isFavorite(image.url)) : images;
   const totalFavoritos = images.filter((image) => isFavorite(image.url)).length;
 
-  function renderImageCard(image: Image) {
-    return (
-      <ImageCard
-        key={image.url}
-        nome={image.name}
-        src={image.url}
-        tamanho={image.size}
-        extension={image.extension}
-        dataUpload={image.uploadDate}
-        tags={image.tags}
-        favorito={isFavorite(image.url)}
-        onToggleFavorito={() => toggle(image.url)}
-      />
-    );
-  }
-
-  function renderImageCards() {
-    return visiveis.map(renderImageCard);
-  }
-
   return (
     <Template loading={loading}>
-      <section className="mt-10 flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
-        <div className="shrink-0">
-          <h1 className="text-2xl font-bold sm:text-3xl">Todas as suas peças</h1>
-          <p className="mt-1 text-sm text-white/80">Registre e organize as imagens do seu acervo na Galeria!</p>
+      <section className="mt-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">Todas as suas peças</h1>
+          <p className="mt-3 text-gauge" aria-live="polite">
+            {images.length === 1 ? "1 peça" : `${images.length} peças`} no acervo
+            {totalFavoritos > 0 && `, ${totalFavoritos === 1 ? "1 favorita" : `${totalFavoritos} favoritas`}`}.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 xl:flex-nowrap">
-          <span className="inline-flex items-center gap-4 rounded-xl bg-white px-4 py-2 text-navy-900">
-            <span className="flex items-baseline gap-1">
-              <strong className="font-mono text-sm">{totalFavoritos}</strong>
-              <span className="text-xs text-slate-500">Favoritos</span>
-            </span>
-            <span className="flex items-baseline gap-1">
-              <strong className="font-mono text-sm">{images.length}</strong>
-              <span className="text-xs text-slate-500">Fotos</span>
-            </span>
-          </span>
+        <button type="button" onClick={() => setModalAberto(true)} className="btn-primary shrink-0 self-start px-6 py-3.5 text-xl sm:self-auto">
+          <PlusIcon className="h-5 w-5" /> Nova peça
+        </button>
+      </section>
 
-          <form onSubmit={handleSubmit} className="pill focus-within:border-white/40">
-            <button type="submit" className="flex items-center gap-2 hover:text-navy-300" disabled={loading}>
-              Pesquisar <SearchIcon className="h-4 w-4" />
-            </button>
+      {/* barra de busca e filtros */}
+      <section className="panel mt-8 flex flex-col gap-4 p-3 lg:flex-row lg:items-center">
+        <form onSubmit={handleSubmit} role="search" className="flex flex-1 gap-2">
+          <div className="relative flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gauge" />
             <input
-              type="text"
-              placeholder="Pesquise por algo..."
-              aria-label="Pesquisar por nome ou tag"
+              type="search"
+              value={query}
+              placeholder="Busque por nome ou tag"
+              aria-label="Buscar por nome ou tag"
               onChange={(event) => setQuery(event.target.value)}
-              className="w-36 bg-transparent font-sans text-sm text-white outline-none placeholder:text-white/40 sm:w-40"
+              className="field pl-10"
             />
-            <select
-              aria-label="Formato"
-              value={extension}
-              onChange={(event) => setExtension(event.target.value)}
-              className="cursor-pointer bg-transparent font-mono text-xs text-white/80 outline-none [&>option]:bg-navy-800"
-            >
-              <option value="">Todos</option>
-              <option value="PNG">PNG</option>
-              <option value="JPEG">JPEG</option>
-              <option value="GIF">GIF</option>
-            </select>
-          </form>
+          </div>
+          <button type="submit" className="btn-secondary shrink-0 px-4" disabled={loading}>
+            Buscar
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Formato" className="flex rounded-md border-[1.5px] border-line bg-white p-1">
+            {FORMATOS.map((formato) => (
+              <button
+                key={formato.value}
+                type="button"
+                aria-pressed={extension === formato.value}
+                onClick={() => trocarFormato(formato.value)}
+                disabled={loading}
+                className={`rounded px-3 py-1.5 text-sm font-semibold transition ${
+                  extension === formato.value ? "bg-ink text-chapa" : "text-gauge hover:bg-ink/5 hover:text-ink"
+                }`}
+              >
+                {formato.label}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
             onClick={() => setSomenteFavoritos(!somenteFavoritos)}
             aria-pressed={somenteFavoritos}
-            className={`pill ${somenteFavoritos ? "border-rose-300/60 bg-rose-400/15" : "hover:border-white/40"}`}
+            className={`inline-flex items-center gap-2 rounded-md border-[1.5px] px-3 py-2 text-sm font-semibold transition ${
+              somenteFavoritos ? "border-alert bg-alert/10 text-alert" : "border-line bg-white text-gauge hover:text-ink"
+            }`}
           >
-            Favoritos <HeartIcon className={`h-4 w-4 ${somenteFavoritos ? "text-rose-300" : ""}`} filled={somenteFavoritos} />
-          </button>
-
-          <button type="button" onClick={() => setModalAberto(true)} className="btn-primary shrink-0 rounded-xl">
-            Nova foto <PlusIcon />
+            <HeartIcon className="h-4 w-4" filled={somenteFavoritos} /> Só favoritas
           </button>
         </div>
       </section>
 
-      <section className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {renderImageCards()}
+      <section aria-label="Peças" className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
+        {visiveis.map((image) => (
+          <ImageCard
+            key={image.url}
+            nome={image.name}
+            src={image.url}
+            tamanho={image.size}
+            extension={image.extension}
+            dataUpload={image.uploadDate}
+            tags={image.tags}
+            favorito={isFavorite(image.url)}
+            onToggleFavorito={() => toggle(image.url)}
+          />
+        ))}
       </section>
 
       <RenderIf condition={searched && !loading && visiveis.length === 0}>
-        <div className="mx-auto mt-6 flex max-w-md flex-col items-center gap-3 rounded-3xl bg-navy-800 px-6 py-10 text-center">
-          <ImageIcon className="h-10 w-10 text-navy-300" />
-          <p>{somenteFavoritos ? "Você ainda não tem favoritos aqui." : "Nenhuma imagem encontrada."}</p>
-          <p className="text-sm text-white/60">Tente outra pesquisa ou adicione uma nova foto.</p>
+        <div className="mx-auto mt-4 flex max-w-lg flex-col items-center rounded-xl border-[2.5px] border-dashed border-gauge/50 bg-chapa/80 px-6 py-14 text-center">
+          <p className="font-display text-3xl font-bold">
+            {somenteFavoritos ? "Nenhuma favorita por aqui" : images.length || query || extension ? "Nenhuma peça encontrada" : "Seu acervo está vazio"}
+          </p>
+          <p className="mt-2 max-w-sm text-gauge">
+            {somenteFavoritos
+              ? "Toque no coração de uma peça para guardá-la nas favoritas."
+              : query || extension
+                ? "Tente outro nome, outra tag ou outro formato."
+                : "Cadastre a primeira peça com foto, nome e tags."}
+          </p>
+          <RenderIf condition={!somenteFavoritos}>
+            <button type="button" onClick={() => setModalAberto(true)} className="btn-primary mt-6">
+              <PlusIcon className="h-5 w-5" /> Nova peça
+            </button>
+          </RenderIf>
         </div>
       </RenderIf>
 
