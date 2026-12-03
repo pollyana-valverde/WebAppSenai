@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormik } from "formik";
 import * as Yup from "yup";
@@ -8,7 +8,8 @@ import { notifyAuthChange } from "@/hooks/useUserSession";
 import { SessionExpiredError } from "@/resources/api";
 import { useImageService } from "@/resources/image/image.service";
 import { useAuth } from "@/resources/user/authentication.service";
-import { CloseIcon, ImageIcon, PlusIcon } from "./icons";
+import { AuthField } from "./AuthField";
+import { CloseIcon, UploadIcon } from "./icons";
 import { useNotification } from "./notification";
 import { RenderIf } from "./Template";
 
@@ -25,12 +26,12 @@ const formScheme: FormProps = { name: "", tags: "", file: null };
 
 // RF07 / RN03 / RN04 / RN05: validação antes do envio
 const formValidationScheme = Yup.object().shape({
-  name: Yup.string().trim().required("Dê um nome ao registro.").max(50, "O nome deve ter no máximo 50 caracteres."),
+  name: Yup.string().trim().required("Dê um nome à peça.").max(50, "O nome deve ter no máximo 50 caracteres."),
   tags: Yup.string().trim().required("Informe ao menos uma tag.").max(50, "As tags devem ter no máximo 50 caracteres."),
   file: Yup.mixed<File>()
-    .required("Selecione uma imagem.")
-    .test("type", "Formatos aceitos: PNG, JPEG ou GIF.", (file) => !!file && ACCEPTED_TYPES.includes(file.type))
-    .test("size", "O arquivo deve ter no máximo 4 MB.", (file) => !!file && file.size <= MAX_FILE_SIZE),
+    .required("Escolha uma imagem da peça.")
+    .test("type", "Use uma imagem PNG, JPEG ou GIF.", (file) => !!file && ACCEPTED_TYPES.includes(file.type))
+    .test("size", "A imagem deve ter no máximo 4 MB.", (file) => !!file && file.size <= MAX_FILE_SIZE),
 });
 
 interface NovaImagemModalProps {
@@ -38,11 +39,12 @@ interface NovaImagemModalProps {
   onSaved: () => void;
 }
 
-// CSU04 - Publicar Imagem (modal sobre a galeria)
+// CSU04 - Publicar Imagem (painel lateral sobre a galeria)
 export const NovaImagemModal: React.FC<NovaImagemModalProps> = ({ onClose, onSaved }) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [imagePreview, setImagePreview] = useState<string>();
   const [dragging, setDragging] = useState<boolean>(false);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
   const service = useImageService();
   const auth = useAuth();
   const notification = useNotification();
@@ -54,11 +56,17 @@ export const NovaImagemModal: React.FC<NovaImagemModalProps> = ({ onClose, onSav
     onSubmit: handleSubmit,
   });
 
-  // fecha com ESC
+  // fecha com ESC, trava a rolagem da página e leva o foco para o painel
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    firstFieldRef.current?.focus();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
   }, [onClose]);
 
   async function handleSubmit(dados: FormProps) {
@@ -71,7 +79,7 @@ export const NovaImagemModal: React.FC<NovaImagemModalProps> = ({ onClose, onSav
 
     try {
       await service.salvar(formData);
-      notification.notify("Imagem publicada com sucesso!", "success");
+      notification.notify("Peça publicada na galeria.", "success");
       formik.resetForm();
       changePreview(undefined);
       onSaved();
@@ -107,104 +115,107 @@ export const NovaImagemModal: React.FC<NovaImagemModalProps> = ({ onClose, onSav
     formik.touched[field] && formik.errors[field] ? (formik.errors[field] as string) : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy-950/70 px-4 py-10 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/45" onClick={onClose}>
       <form
         onSubmit={formik.handleSubmit}
         noValidate
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Nova imagem"
-        className="relative w-full max-w-xl rounded-3xl bg-navy-700 p-6 shadow-2xl shadow-black/50 sm:p-10"
+        aria-labelledby="nova-peca-titulo"
+        className="flex h-full w-full max-w-md animate-drawer-in flex-col border-l-[3px] border-ink bg-chapa"
       >
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-4 top-4 rounded-full p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white">
-          <CloseIcon />
-        </button>
-
-        <div className="rounded-xl bg-white p-3 text-navy-900 shadow-lg">
-          {/* área da imagem: clique ou arraste */}
-          <label
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              selectFile(event.dataTransfer.files?.[0]);
-            }}
-            className={`relative flex aspect-[16/10] cursor-pointer items-center justify-center overflow-hidden rounded-md bg-slate-200 transition ${
-              dragging ? "ring-4 ring-navy-500" : ""
-            }`}
-          >
-            <RenderIf condition={!!imagePreview}>
-              <img src={imagePreview} alt="Pré-visualização" className="absolute inset-0 h-full w-full object-cover" />
-            </RenderIf>
-            <RenderIf condition={!imagePreview}>
-              <ImageIcon className="absolute h-24 w-24 text-slate-300" />
-            </RenderIf>
-            <span className="relative z-10 inline-flex items-center gap-1 rounded-full bg-navy-900 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-navy-600">
-              {imagePreview ? "Trocar imagem" : "Adicione uma nova imagem"} <PlusIcon />
-            </span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/gif"
-              className="hidden"
-              onChange={(event) => {
-                selectFile(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          <p className="mt-1 text-center font-mono text-[10px] text-slate-400">PNG, JPEG ou GIF · até 4 MB</p>
-          <RenderIf condition={!!fieldError("file")}>
-            <p className="field-error text-center !text-rose-600">{fieldError("file")}</p>
-          </RenderIf>
-
-          <div className="mt-3 flex flex-col gap-3">
-            <div>
-              <input
-                name="name"
-                type="text"
-                maxLength={50}
-                placeholder="Dê um nome ao seu registro..."
-                aria-label="Nome"
-                value={formik.values.name}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                className="w-full rounded-md bg-slate-200 px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-navy-500"
-              />
-              <RenderIf condition={!!fieldError("name")}>
-                <p className="field-error !text-rose-600">{fieldError("name")}</p>
-              </RenderIf>
-            </div>
-            <div>
-              <textarea
-                name="tags"
-                rows={3}
-                maxLength={50}
-                placeholder="Adicione tags sobre essa peça, separadas por vírgula..."
-                aria-label="Tags"
-                value={formik.values.tags}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                className="w-full resize-none rounded-md bg-slate-200 px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-navy-500"
-              />
-              <RenderIf condition={!!fieldError("tags")}>
-                <p className="field-error !text-rose-600">{fieldError("tags")}</p>
-              </RenderIf>
-            </div>
-          </div>
+        <div className="flex items-center justify-between border-b border-line px-6 py-5">
+          <h2 id="nova-peca-titulo" className="font-display text-3xl font-extrabold leading-none">
+            Nova peça
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-md p-2 text-gauge transition hover:bg-ink/5 hover:text-ink">
+            <CloseIcon />
+          </button>
         </div>
 
-        <div className="mt-6 flex justify-center">
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-full bg-navy-950 px-6 py-2.5 text-sm font-semibold shadow-lg shadow-black/40 transition hover:bg-navy-600 disabled:opacity-60"
-          >
-            {loading ? "Salvando..." : "Criar novo registro"}
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6">
+          {/* área da imagem: clique ou arraste */}
+          <div>
+            <span className="field-label">Foto</span>
+            <label
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                selectFile(event.dataTransfer.files?.[0]);
+              }}
+              className={`group relative flex aspect-[4/3] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border-[2.5px] border-dashed text-center transition focus-within:ring-4 focus-within:ring-bin/40 ${
+                dragging ? "border-ink bg-bin/25" : "border-gauge/50 bg-white hover:border-ink"
+              }`}
+            >
+              <RenderIf condition={!!imagePreview}>
+                <img src={imagePreview} alt="Pré-visualização da peça" className="absolute inset-0 h-full w-full object-cover" />
+                <span className="absolute bottom-3 rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-chapa">Trocar foto</span>
+              </RenderIf>
+              <RenderIf condition={!imagePreview}>
+                <UploadIcon className="h-9 w-9 text-gauge transition group-hover:text-ink" />
+                <span className="mt-3 font-semibold">Arraste a foto aqui ou clique para escolher</span>
+                <span className="mt-1 text-sm text-gauge">PNG, JPEG ou GIF, até 4 MB</span>
+              </RenderIf>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/gif"
+                aria-label="Escolher foto da peça"
+                className="sr-only"
+                onChange={(event) => {
+                  selectFile(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            <RenderIf condition={!!fieldError("file")}>
+              <p className="field-error" role="alert">
+                {fieldError("file")}
+              </p>
+            </RenderIf>
+          </div>
+
+          <AuthField id="name" label="Nome da peça" error={fieldError("name")}>
+            <input
+              ref={firstFieldRef}
+              id="name"
+              name="name"
+              type="text"
+              maxLength={50}
+              placeholder="Ex.: Rolamento 6204"
+              value={formik.values.name}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              className="field"
+            />
+          </AuthField>
+
+          <AuthField id="tags" label="Tags" hint="Separe as tags por vírgula." error={fieldError("tags")}>
+            <input
+              id="tags"
+              name="tags"
+              type="text"
+              maxLength={50}
+              placeholder="Ex.: rolamento, aço, motor"
+              value={formik.values.tags}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              className="field"
+            />
+          </AuthField>
+        </div>
+
+        <div className="flex gap-3 border-t border-line px-6 py-5">
+          <button type="button" onClick={onClose} className="btn-secondary flex-1 py-3">
+            Cancelar
+          </button>
+          <button type="submit" disabled={loading} className="btn-primary flex-[2] py-3.5">
+            {loading ? "Publicando..." : "Publicar peça"}
           </button>
         </div>
       </form>
