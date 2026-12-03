@@ -7,3 +7,4 @@ export * from "./Cabinet";
 export * from "./notification";
 export * from "./icons";
 export * from "./AuthField";
+export * from "./AuthLayout";

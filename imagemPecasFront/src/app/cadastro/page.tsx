@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { AuthField, Logo, useNotification } from "@/components";
+import { AuthField, AuthLayout, useNotification } from "@/components";
 import { useAuth } from "@/resources/user/authentication.service";
 
 interface CadastroForm {
@@ -39,7 +39,7 @@ export default function CadastroPage() {
       setLoading(true);
       try {
         await auth.save({ name: values.name.trim(), email: values.email.trim(), password: values.password });
-        notification.notify("Cadastro realizado com sucesso! Faça login.", "success");
+        notification.notify("Conta criada. Agora é só entrar.", "success");
         router.push("/login");
       } catch (error) {
         notification.notify((error as Error).message, "error");
@@ -61,43 +61,42 @@ export default function CadastroPage() {
       value={formik.values[field]}
       onChange={formik.handleChange}
       onBlur={formik.handleBlur}
-      className="input-field"
+      className="field"
     />
   );
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="auth-card max-w-md">
-        <Logo className="text-4xl" tagline />
-        <p className="mt-6 text-center text-sm font-semibold">Faça o seu cadastro!</p>
-
-        <form onSubmit={formik.handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
-          <AuthField id="email" label="E-mail" error={fieldError("email")}>
-            {input("email", "email", "email.exemplo@email.com", "email")}
-          </AuthField>
-          <AuthField id="name" label="Nome" error={fieldError("name")}>
-            {input("name", "text", "Digite seu nome", "name")}
-          </AuthField>
-          <AuthField id="password" label="Senha" error={fieldError("password")}>
-            {input("password", "password", "••••••••", "new-password")}
-          </AuthField>
-          <AuthField id="passwordMatch" label="Confirme a senha" error={fieldError("passwordMatch")}>
-            {input("passwordMatch", "password", "••••••••", "new-password")}
-          </AuthField>
-
-          <button type="submit" className="btn-primary mt-6 w-full" disabled={loading}>
-            {loading ? "Criando..." : "Criar cadastro"}
-          </button>
-        </form>
-
-        {/* A1: cancelar volta ao login sem gravar */}
-        <p className="mt-6 text-center text-sm text-white/70">
+    <AuthLayout
+      title="Criar conta"
+      subtitle="Leva menos de um minuto. Depois é só entrar e começar a registrar."
+      footer={
+        // A1: cancelar volta ao login sem gravar
+        <>
           Já tem conta?{" "}
-          <Link href="/login" className="font-semibold text-white underline-offset-4 hover:underline">
-            Fazer login
+          <Link href="/login" className="font-semibold text-ink underline decoration-bin decoration-[3px] underline-offset-4 hover:decoration-ink">
+            Entrar
           </Link>
-        </p>
-      </div>
-    </main>
+        </>
+      }
+    >
+      <form onSubmit={formik.handleSubmit} noValidate className="flex flex-col gap-5">
+        <AuthField id="name" label="Nome" error={fieldError("name")}>
+          {input("name", "text", "Como você quer ser chamado", "name")}
+        </AuthField>
+        <AuthField id="email" label="E-mail" error={fieldError("email")}>
+          {input("email", "email", "voce@exemplo.com", "email")}
+        </AuthField>
+        <AuthField id="password" label="Senha" hint="Use no mínimo 8 caracteres." error={fieldError("password")}>
+          {input("password", "password", "Crie uma senha", "new-password")}
+        </AuthField>
+        <AuthField id="passwordMatch" label="Confirme a senha" error={fieldError("passwordMatch")}>
+          {input("passwordMatch", "password", "Repita a senha", "new-password")}
+        </AuthField>
+
+        <button type="submit" className="btn-primary mt-3 w-full py-3.5 text-xl" disabled={loading}>
+          {loading ? "Criando conta..." : "Criar conta"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }

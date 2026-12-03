@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { AuthField, EyeIcon, EyeOffIcon, Logo, useNotification } from "@/components";
+import { AuthField, AuthLayout, EyeIcon, EyeOffIcon, useNotification } from "@/components";
 import { notifyAuthChange, useUserSession } from "@/hooks/useUserSession";
 import { useAuth } from "@/resources/user/authentication.service";
 
@@ -55,61 +55,61 @@ export default function LoginPage() {
   const fieldError = (field: keyof LoginForm) => (formik.touched[field] && formik.errors[field]) || undefined;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="auth-card">
-        <Logo className="text-4xl" tagline />
+    <AuthLayout
+      title="Entrar"
+      subtitle="Acesse sua conta para ver e registrar suas peças."
+      footer={
+        <>
+          Ainda não tem conta?{" "}
+          <Link href="/cadastro" className="font-semibold text-ink underline decoration-bin decoration-[3px] underline-offset-4 hover:decoration-ink">
+            Criar conta
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={formik.handleSubmit} noValidate className="flex flex-col gap-5">
+        <AuthField id="email" label="E-mail" error={fieldError("email")}>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="voce@exemplo.com"
+            value={formik.values.email}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            className="field"
+          />
+        </AuthField>
 
-        <form onSubmit={formik.handleSubmit} noValidate className="mt-10 flex flex-col gap-4">
-          <AuthField id="email" label="E-mail" error={fieldError("email")}>
+        <AuthField id="password" label="Senha" error={fieldError("password")}>
+          <div className="relative">
             <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="email.exemplo@email.com"
-              value={formik.values.email}
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Sua senha"
+              value={formik.values.password}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              className="input-field"
+              className="field pr-12"
             />
-          </AuthField>
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-2 text-gauge transition hover:text-ink"
+            >
+              {showPassword ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+            </button>
+          </div>
+        </AuthField>
 
-          <AuthField id="password" label="Senha" error={fieldError("password")}>
-            <div className="relative">
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={formik.values.password}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                className="input-field pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-navy-700 hover:text-navy-500"
-              >
-                {showPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-              </button>
-            </div>
-          </AuthField>
-
-          <button type="submit" className="btn-primary mt-4 w-full" disabled={loading}>
-            {loading ? "Entrando..." : "Fazer Login"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-white/70">
-          Não tem conta?{" "}
-          <Link href="/cadastro" className="font-semibold text-white underline-offset-4 hover:underline">
-            Cadastre-se
-          </Link>
-        </p>
-      </div>
-    </main>
+        <button type="submit" className="btn-primary mt-3 w-full py-3.5 text-xl" disabled={loading}>
+          {loading ? "Entrando..." : "Entrar"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }
