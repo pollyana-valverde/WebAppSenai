@@ -1,70 +1,134 @@
 @import "tailwindcss";
 
 /*
- * Paleta baseada no design (docs/): azul-marinho profundo, superfícies em azul royal
- * escuro e campos em cinza claro.
+ * Identidade "oficina": fundo de placa perfurada (pegboard), painéis em chapa,
+ * texto em grafite e o amarelo das gavetas de organizador de peças.
  */
 @theme {
-  --color-navy-950: #061433;
-  --color-navy-900: #091b41;
-  --color-navy-800: #142959;
-  --color-navy-700: #182f62;
-  --color-navy-600: #1d3f88;
-  --color-navy-500: #2a52a8;
-  --color-navy-300: #889ac0;
-  --color-field: #d9d9d9;
+  --color-peg: #d7dbe0;
+  --color-chapa: #eef0f2;
+  --color-ink: #22262e;
+  --color-gauge: #5f6774;
+  --color-line: #b9bfc7;
+  --color-bin: #f7c21b;
+  --color-bin-dark: #d9a400;
+  --color-bin-deep: #a87f00;
+  --color-alert: #d33a2c;
 
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), ui-monospace, monospace;
-  --font-logo: var(--font-syncopate), var(--font-outfit), sans-serif;
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+
+  --animate-drawer-in: drawer-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-bin-out: bin-out 900ms cubic-bezier(0.3, 0.9, 0.3, 1) 300ms both;
+  --animate-loading: loading 1.1s ease-in-out infinite;
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes bin-out {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes loading {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   min-height: 100vh;
-  background-color: var(--color-navy-900);
-  color: #ffffff;
+  color: var(--color-ink);
+  background-color: var(--color-peg);
+  /* furos da placa perfurada */
+  background-image: radial-gradient(circle, rgb(34 38 46 / 0.17) 2.2px, transparent 2.7px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
 }
 
-/* cartão das telas de login/cadastro */
-@utility auth-card {
-  @apply w-full max-w-sm rounded-3xl bg-navy-800 px-8 py-10 shadow-2xl shadow-black/40 sm:px-12;
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
-/* rótulo em fonte monoespaçada, como no design */
-@utility label-mono {
-  @apply mb-1 block font-mono text-sm text-white;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-/* campo cinza claro com texto escuro */
-@utility input-field {
-  @apply w-full rounded-md bg-field px-3 py-2 font-mono text-sm text-navy-900 outline-none transition
-    placeholder:text-slate-500 focus:ring-2 focus:ring-navy-500;
+/* painel de chapa metálica, com a borda clara de uma peça dobrada */
+@utility panel {
+  @apply rounded-lg border border-line bg-chapa shadow-[inset_0_1px_0_#fff,0_3px_0_rgb(34_38_46/0.12)];
 }
 
+/* botão amarelo, com a "aba" inferior de plástico moldado */
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy-600 px-5 py-2 font-mono text-sm text-white
-    shadow-md shadow-black/30 transition hover:bg-navy-500 disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-md bg-bin px-5 py-2.5 font-display text-lg font-bold leading-none
+    text-ink shadow-[inset_0_-4px_0_var(--color-bin-dark)] transition hover:bg-[#ffcd2e] active:translate-y-px
+    active:shadow-[inset_0_-2px_0_var(--color-bin-dark)] disabled:cursor-not-allowed disabled:opacity-60;
 }
 
-/* botões e campos em formato de "pílula" da barra da galeria */
-@utility pill {
-  @apply inline-flex items-center gap-2 rounded-xl border border-white/15 bg-navy-950/60 px-4 py-2 font-mono text-sm
-    text-white transition;
+@utility btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-md border-2 border-ink px-5 py-2 font-display text-lg font-bold leading-none
+    text-ink transition hover:bg-ink hover:text-chapa disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility field-label {
+  @apply mb-1.5 block text-sm font-semibold text-ink;
+}
+
+@utility field {
+  @apply w-full rounded-md border-[1.5px] border-line bg-white px-3 py-2.5 text-base text-ink outline-none transition
+    placeholder:text-gauge/70 focus:border-ink focus:ring-4 focus:ring-bin/40;
 }
 
 @utility field-error {
-  @apply mt-1 font-mono text-xs text-rose-300;
+  @apply mt-1.5 text-sm font-medium text-alert;
 }
 
-/* Toasts (react-toastify) na paleta do projeto */
+/* Toasts (react-toastify) como etiquetas de chapa */
 .Toastify__toast {
-  background: var(--color-navy-700) !important;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  color: #fff !important;
-  border-radius: 14px !important;
-  font-family: var(--font-outfit), sans-serif;
+  background: var(--color-chapa) !important;
+  color: var(--color-ink) !important;
+  border: 1px solid var(--color-line);
+  border-left: 6px solid var(--color-ink);
+  border-radius: 8px !important;
+  font-family: "Barlow", sans-serif;
+  font-weight: 500;
+  box-shadow: 0 3px 0 rgb(34 38 46 / 0.12) !important;
+}
+
+.Toastify__toast--success {
+  border-left-color: var(--color-bin);
+}
+
+.Toastify__toast--warning {
+  border-left-color: var(--color-bin-deep);
+}
+
+.Toastify__toast--error {
+  border-left-color: var(--color-alert);
 }

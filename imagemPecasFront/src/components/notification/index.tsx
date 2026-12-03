@@ -12,5 +12,5 @@ export const useNotification = () => {
 };
 
 export const NotificationContainer = () => (
-  <ToastContainer position="top-right" autoClose={4000} theme="dark" hideProgressBar newestOnTop />
+  <ToastContainer position="bottom-right" autoClose={4000} theme="light" hideProgressBar newestOnTop icon={false} />
 );

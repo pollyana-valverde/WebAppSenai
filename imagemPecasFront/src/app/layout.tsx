@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import { Outfit, Space_Mono, Syncopate } from "next/font/google";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/500.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow/700.css";
+import "@fontsource/barlow-condensed/600.css";
+import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/barlow-condensed/800.css";
 import { NotificationContainer } from "@/components";
 import "./globals.css";
 
-const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-outfit" });
-const spaceMono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-space-mono" });
-const syncopate = Syncopate({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-syncopate" });
-
 export const metadata: Metadata = {
-  title: "Galeria · ImagemPeças",
+  title: "Galeria | Registre suas peças",
   description: "Álbum online de imagens de peças industriais",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${outfit.variable} ${spaceMono.variable} ${syncopate.variable} h-full antialiased`}>
+    <html lang="pt-BR" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans">
         {children}
         <NotificationContainer />
